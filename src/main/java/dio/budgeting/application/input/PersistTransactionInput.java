@@ -4,6 +4,6 @@ import dio.budgeting.domain.Category;
 import org.springframework.ai.tool.annotation.ToolParam;
 
 public record PersistTransactionInput(@ToolParam(description = "Descrição do gasto") String description,
-                                      @ToolParam(description = "Valor do gasto (em centavos)") long amount,
+                                      @ToolParam(description = "Valor inteiro do gasto em centavos; R$ 80,00 deve ser informado como 8000") long amount,
                                       @ToolParam(description = "Categoria de uma transação") Category category) {
 }
