@@ -3,11 +3,11 @@ package dio.budgeting.infrastructure.http;
 import dio.budgeting.application.ListTransactionsByCategoryUseCase;
 import dio.budgeting.application.PersistTransactionUseCase;
 import dio.budgeting.domain.Category;
+import dio.budgeting.infrastructure.ai.AudioSpeechService;
 import dio.budgeting.infrastructure.ai.AudioTranscriptionService;
 import dio.budgeting.infrastructure.ai.BudgetingChatService;
 import dio.budgeting.infrastructure.http.request.TransactionRequest;
 import dio.budgeting.infrastructure.http.response.TransactionResponse;
-import org.springframework.ai.audio.tts.TextToSpeechModel;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.*;
@@ -24,18 +24,18 @@ public class TransactionController {
 
     private final AudioTranscriptionService audioTranscriptionService;
     private final BudgetingChatService budgetingChatService;
-    private final TextToSpeechModel textToSpeechModel;
+    private final AudioSpeechService audioSpeechService;
 
     public TransactionController(PersistTransactionUseCase persistTransactionUseCase,
                                  ListTransactionsByCategoryUseCase listTransactionsByCategoryUseCase,
                                  AudioTranscriptionService audioTranscriptionService,
                                  BudgetingChatService budgetingChatService,
-                                 TextToSpeechModel textToSpeechModel) {
+                                 AudioSpeechService audioSpeechService) {
         this.persistTransactionUseCase = persistTransactionUseCase;
         this.listTransactionsByCategoryUseCase = listTransactionsByCategoryUseCase;
         this.audioTranscriptionService = audioTranscriptionService;
         this.budgetingChatService = budgetingChatService;
-        this.textToSpeechModel = textToSpeechModel;
+        this.audioSpeechService = audioSpeechService;
     }
 
     @PostMapping
@@ -50,12 +50,12 @@ public class TransactionController {
         return listTransactionsByCategoryUseCase.execute(category).stream().map(TransactionResponse::from).toList();
     }
 
-    @PostMapping(value = "/ai", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = "audio/mp3")
+    @PostMapping(value = "/ai", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = "audio/mpeg")
     ResponseEntity<Resource> transcribe(@RequestParam("file") MultipartFile file) {
         var userMessage = audioTranscriptionService.transcribe(file.getResource());
         var result = budgetingChatService.respond(userMessage);
 
-        byte[] audio = textToSpeechModel.call(result);
+        byte[] audio = audioSpeechService.synthesize(result);
         var resource = new ByteArrayResource(audio);
 
         return ResponseEntity.ok()
